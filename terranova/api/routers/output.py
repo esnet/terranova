@@ -357,7 +357,8 @@ def _normalize_map(map_object: Map | MapRevision, user: User = None) -> None:
 
             override = map_overrides.get(dataset_id)
             if override:
-                _apply_layer_overrides(layer, override)
+                masked = getattr(map_object.configuration, "maskedOverrideKeys", None) or []
+                _apply_layer_overrides(layer, override, masked)
 
             layer.mapjson = json.dumps(layer.mapjson)
         else:
@@ -378,18 +379,20 @@ def _get_template(template_id: str, geographic=True) -> str:
     return Template(**response[0]).template
 
 
-def _apply_layer_overrides(layer: LayerConfiguration, override: MapOverrides) -> None:
+def _apply_layer_overrides(layer: LayerConfiguration, override: MapOverrides, masked_keys: list = None) -> None:
     logger.debug("Evaluating overrides on layer %s" % layer.name)
 
     topology = layer.mapjson
+    masked_keys = masked_keys or []
 
-    _do_override(override.nodes, topology.get("nodes", []))
-    _do_override(override.edges, topology.get("edges", []))
+    _do_override(override.nodes, topology.get("nodes", []), masked_keys)
+    _do_override(override.edges, topology.get("edges", []), masked_keys)
 
     layer.mapjson = topology
 
 
-def _do_override(overrides, json_data):
+def _do_override(overrides, json_data, masked_keys: list = None):
+    masked_keys = masked_keys or []
     for identifier, override in overrides.items():
         if not override.render:
             continue
@@ -420,11 +423,22 @@ def _do_override(overrides, json_data):
             OverrideType.override,
         ):
             logger.debug("Choosing to add because not found")
-            json_data.append(override.state)
+            state = override.state
+            if masked_keys and state:
+                state = {k: v for k, v in state.items() if k not in masked_keys}
+            json_data.append(state)
 
         if existing_index is not None and override.operation == OverrideType.override:
             logger.debug("Choosing to override existing found")
-            json_data[existing_index] = override.state
+            if masked_keys and override.state:
+                # Preserve masked keys from the data-backed value
+                merged = dict(override.state)
+                for key in masked_keys:
+                    if key in json_data[existing_index]:
+                        merged[key] = json_data[existing_index][key]
+                json_data[existing_index] = merged
+            else:
+                json_data[existing_index] = override.state
 
         if existing_index is not None and override.operation == OverrideType.delete:
             logger.debug("Choosing to delete existing found")

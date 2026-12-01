@@ -23,6 +23,7 @@ import {
     PktsInputText,
     PktsInputTextArea,
     PktsInputSwitch,
+    PktsInputTypeahead,
 } from "@esnet/packets-ui-react";
 
 export const MapEditorSidebar = (props: any) => {
@@ -557,6 +558,28 @@ export const MapEditorSidebar = (props: any) => {
                         </>
                     );
                 })()}
+            </details>
+
+            <details className="tn-sidebar-section">
+                <summary><strong>Overrides</strong></summary>
+                <PktsInputRow label="Masked Keys">
+                    <PktsInputTypeahead
+                        multi={true}
+                        name="maskedOverrideKeys"
+                        value={instance.configuration?.maskedOverrideKeys ?? ["template"]}
+                        onChange={(e: any) =>
+                            handleConfigChange("maskedOverrideKeys", e.target.value, null)
+                        }
+                        placeholder="Add a key to mask..."
+                    >
+                        <PktsInputOption value="template">template</PktsInputOption>
+                        <PktsInputOption value="svg">svg</PktsInputOption>
+                        <PktsInputOption value="color">color</PktsInputOption>
+                    </PktsInputTypeahead>
+                </PktsInputRow>
+                <p className="text-xs text-color-text-alt mt-1">
+                    Keys listed here are always taken from the data source, even if an override exists for that node.
+                </p>
             </details>
         </div>
     );

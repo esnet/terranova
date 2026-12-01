@@ -104,6 +104,7 @@ class MapConfiguration(BaseModel):
     legendDefaultBehavior: str | None = None
     customLegend: bool | None = None
     customLegendValue: str | None = None
+    maskedOverrideKeys: list[str] | None = None
 
     # optional UI effects
     enableScrolling: bool
