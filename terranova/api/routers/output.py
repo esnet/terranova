@@ -460,11 +460,10 @@ def _do_override(overrides, json_data, masked_keys: list = None):
                     try:
                         from jinja2 import Template as JinjaTemplate
                         rendered = JinjaTemplate(template_str).render(**{**backed, **merged})
-                        canary_rendered = f'<!-- data-tn-source="template" -->{rendered}'
                         if "meta" in merged:
-                            merged["meta"] = {**merged["meta"], "svg": canary_rendered}
+                            merged["meta"] = {**merged["meta"], "svg": rendered, "_tn_svg_auto": True}
                         else:
-                            merged["svg"] = canary_rendered
+                            merged["svg"] = rendered
                     except Exception as e:
                         logger.warning("Failed to render override template: %s", e)
             # svg_source == "svg": use merged svg as-is
