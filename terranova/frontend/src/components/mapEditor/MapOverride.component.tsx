@@ -50,20 +50,6 @@ export function MapOverride(props: any) {
                         })}
                     </select>
                 </td>
-                <td className="svg-source pl-0">
-                    <select
-                        className="w-full min-w-[6rem]"
-                        value={props.override.state?.svg_source ?? "mask"}
-                        onChange={(e) => {
-                            props.setState({ ...(props.override.state || {}), svg_source: e.target.value });
-                        }}
-                        title="Render from"
-                    >
-                        <option value="mask">No override</option>
-                        <option value="svg">SVG</option>
-                        <option value="template">Template</option>
-                    </select>
-                </td>
                 <td className="where text-center w-12 px-0">
                     <label className="pr-0">named</label>
                 </td>
@@ -104,6 +90,30 @@ export function MapOverride(props: any) {
                                         props.setState(JSON.parse(event.target.value));
                                     }}
                                 />
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            ) : null}
+            {props.override.operation != "delete" ? (
+                <tr key="override-${props.override.type}-${props.override.name}-svg-source">
+                    <td colSpan={5}>
+                        <div className="flex flex-row">
+                            <div className="w-4/12 text-right pl-0 pr-2">
+                                <label className="pr-0">render from:</label>
+                            </div>
+                            <div className="w-8/12">
+                                <select
+                                    className="w-full"
+                                    value={props.override.state?.svg_source ?? "mask"}
+                                    onChange={(e) => {
+                                        props.setState({ ...(props.override.state || {}), svg_source: e.target.value });
+                                    }}
+                                >
+                                    <option value="mask">Layer Template</option>
+                                    <option value="svg">Node SVG</option>
+                                    <option value="template">Node Template</option>
+                                </select>
                             </div>
                         </div>
                     </td>
