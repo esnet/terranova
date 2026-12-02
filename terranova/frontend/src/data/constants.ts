@@ -140,7 +140,7 @@ export const DEFAULT_MAP = {
         enableEdgeAnimation: true,
         thresholds: [],
         zIndexBase: 10,
-        maskedOverrideKeys: ["template"],
+        maskedOverrideKeys: ["svg"],
         layers: [], // see DEFAULT_LAYER_CONFIGURATION
     },
 };
@@ -168,7 +168,7 @@ export const DEFAULT_LOGICAL_MAP = {
         enableEdgeAnimation: false,
         thresholds: [],
         zIndexBase: 10,
-        maskedOverrideKeys: ["template"],
+        maskedOverrideKeys: ["svg"],
         layers: [], // see DEFAULT_LAYER_CONFIGURATION
     },
 };

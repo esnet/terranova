@@ -566,15 +566,15 @@ export const MapEditorSidebar = (props: any) => {
                     <PktsInputTypeahead
                         multi={true}
                         name="maskedOverrideKeys"
-                        value={instance.configuration?.maskedOverrideKeys ?? ["template"]}
+                        value={instance.configuration?.maskedOverrideKeys ?? ["svg"]}
                         onChange={(e: any) =>
                             handleConfigChange("maskedOverrideKeys", e.target.value, null)
                         }
                         placeholder="Add a key to mask..."
                     >
-                        <PktsInputOption value="template">template</PktsInputOption>
                         <PktsInputOption value="svg">svg</PktsInputOption>
                         <PktsInputOption value="color">color</PktsInputOption>
+                        <PktsInputOption value="meta">meta</PktsInputOption>
                     </PktsInputTypeahead>
                 </PktsInputRow>
                 <p className="text-xs text-color-text-alt mt-1">
