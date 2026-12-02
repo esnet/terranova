@@ -50,6 +50,20 @@ export function MapOverride(props: any) {
                         })}
                     </select>
                 </td>
+                <td className="svg-source pl-0">
+                    <select
+                        className="w-full min-w-[6rem]"
+                        value={props.override.state?.svg_source ?? "mask"}
+                        onChange={(e) => {
+                            props.setState({ ...(props.override.state || {}), svg_source: e.target.value });
+                        }}
+                        title="Render from"
+                    >
+                        <option value="mask">No override</option>
+                        <option value="svg">SVG</option>
+                        <option value="template">Template</option>
+                    </select>
+                </td>
                 <td className="where text-center w-12 px-0">
                     <label className="pr-0">named</label>
                 </td>

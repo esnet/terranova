@@ -430,15 +430,41 @@ def _do_override(overrides, json_data, masked_keys: list = None):
 
         if existing_index is not None and override.operation == OverrideType.override:
             logger.debug("Choosing to override existing found")
-            if masked_keys and override.state:
+            state = dict(override.state) if override.state else {}
+            svg_source = state.pop("svg_source", None)
+
+            if masked_keys and state:
                 # Preserve masked keys from the data-backed value
-                merged = dict(override.state)
                 for key in masked_keys:
                     if key in json_data[existing_index]:
-                        merged[key] = json_data[existing_index][key]
-                json_data[existing_index] = merged
-            else:
-                json_data[existing_index] = override.state
+                        state[key] = json_data[existing_index][key]
+
+            override_svg = state.get("svg", "")
+            auto_generated = 'data-tn-source="template"' in override_svg
+
+            if svg_source == "mask" or (svg_source is None and auto_generated):
+                # SVG in override is auto-generated (canary present) or explicitly masked
+                # — always use the data-backed svg
+                if "svg" in json_data[existing_index]:
+                    state["svg"] = json_data[existing_index]["svg"]
+            elif svg_source == "template":
+                # Re-render using the template recorded in the override
+                # (template key in state holds the template string captured at override time)
+                template_str = state.pop("template", None)
+                if template_str and "meta" in json_data[existing_index]:
+                    try:
+                        from jinja2 import Template as JinjaTemplate
+                        node = {**json_data[existing_index], **state}
+                        state["svg"] = JinjaTemplate(template_str).render(**node)
+                    except Exception as e:
+                        logger.warning("Failed to render override template: %s", e)
+                        if "svg" in json_data[existing_index]:
+                            state["svg"] = json_data[existing_index]["svg"]
+                elif "svg" in json_data[existing_index]:
+                    state["svg"] = json_data[existing_index]["svg"]
+            # svg_source == "svg": use state["svg"] as-is (already in state)
+
+            json_data[existing_index] = {**json_data[existing_index], **state}
 
         if existing_index is not None and override.operation == OverrideType.delete:
             logger.debug("Choosing to delete existing found")
