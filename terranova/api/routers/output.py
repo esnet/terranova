@@ -454,18 +454,26 @@ def _do_override(overrides, json_data, masked_keys: list = None):
                 elif "svg" in backed:
                     merged["svg"] = backed["svg"]
             elif svg_source == "template":
-                template_str = merged.pop("template", None)
+                template_id = merged.pop("template", None)
                 backed = json_data[existing_index]
-                if template_str:
+                # Look up actual template string by ID
+                template_str = None
+                if template_id:
                     try:
-                        from jinja2 import Template as JinjaTemplate
-                        rendered = JinjaTemplate(template_str).render(**{**backed, **merged})
-                        if "meta" in merged:
-                            merged["meta"] = {**merged["meta"], "svg": rendered, "_tn_svg_auto": True}
-                        else:
-                            merged["svg"] = rendered
-                    except Exception as e:
-                        logger.warning("Failed to render override template: %s", e)
+                        template_str = _get_template(template_id=template_id, geographic=True)
+                    except Exception:
+                        pass
+                if not template_str:
+                    template_str = DEFAULT_NODE_TEMPLATES["GEOGRAPHIC"]
+                try:
+                    from jinja2 import Template as JinjaTemplate
+                    rendered = JinjaTemplate(template_str).render(**{**backed, **merged})
+                    if "meta" in merged:
+                        merged["meta"] = {**merged["meta"], "svg": rendered, "_tn_svg_auto": True}
+                    else:
+                        merged["svg"] = rendered
+                except Exception as e:
+                    logger.warning("Failed to render override template: %s", e)
             # svg_source == "svg": use merged svg as-is
 
             json_data[existing_index] = merged
