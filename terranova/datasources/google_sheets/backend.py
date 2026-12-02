@@ -526,10 +526,9 @@ class GoogleSheetsBackend(SQLiteCacheDatasource):
         for node in nodes.values():
             node["endpoint_name"] = node.get("meta").get("endpoint_name")
             try:
-                rendered = templ.render(**node)
-                # Canary: mark auto-generated SVG so override logic can detect it
-                # and avoid applying stale template output as a user override
-                node["meta"]["svg"] = f'<!-- data-tn-source="template" -->{rendered}'
+                node["meta"]["svg"] = templ.render(**node)
+                # Mark auto-generated SVG so override logic can detect it
+                node["meta"]["_tn_svg_auto"] = True
             except Exception as e:
                 logger.error("received exception on render. Template was: %s" % node_template)
                 raise e

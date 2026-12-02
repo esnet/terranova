@@ -14,14 +14,15 @@ import pytest
 from terranova.api.routers.output import _do_override
 from terranova.models import OverrideRule, OverrideType
 
-CANARY = '<!-- data-tn-source="template" -->'
-AUTO_SVG = f'{CANARY}<g><circle r="5" /></g>'
 USER_SVG = '<g><rect width="10" height="10" /></g>'
 
 
-def _node(name, svg, **extra):
+def _node(name, svg, auto=False, **extra):
     """Helper: build a node with svg nested inside meta (real topology structure)."""
-    return {"name": name, "meta": {"svg": svg, **extra}, "coordinate": [0, 0]}
+    meta = {"svg": svg, **extra}
+    if auto:
+        meta["_tn_svg_auto"] = True
+    return {"name": name, "meta": meta, "coordinate": [0, 0]}
 
 
 def _override(state: dict, operation=OverrideType.override) -> OverrideRule:
@@ -47,16 +48,16 @@ class TestSvgSource:
         _do_override(overrides, nodes, masked_keys=[])
         assert nodes[0]["meta"]["svg"] == USER_SVG, "svg: override svg used"
 
-    def test_canary_svg_treated_as_mask_when_no_svg_source(self):
-        """Auto-generated SVG (canary in meta.svg) → data-backed svg when svg_source not set."""
+    def test_auto_svg_treated_as_mask_when_no_svg_source(self):
+        """Auto-generated SVG (_tn_svg_auto=True) → data-backed svg when svg_source not set."""
         nodes = [_node("A", "<circle/>")]
-        override_state = {"name": "A", "meta": {"svg": AUTO_SVG}}
+        override_state = {"name": "A", "meta": {"svg": USER_SVG, "_tn_svg_auto": True}}
         overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
-        assert nodes[0]["meta"]["svg"] == "<circle/>", "canary → data-backed"
+        assert nodes[0]["meta"]["svg"] == "<circle/>", "_tn_svg_auto → data-backed"
 
-    def test_user_svg_used_when_no_canary_and_no_svg_source(self):
-        """User-set SVG (no canary in meta.svg) → applied when svg_source not set."""
+    def test_user_svg_used_when_not_auto_and_no_svg_source(self):
+        """User-set SVG (no _tn_svg_auto) → applied when svg_source not set."""
         nodes = [_node("A", "<circle/>")]
         override_state = {"name": "A", "meta": {"svg": USER_SVG}}
         overrides = {"A": _override(override_state)}

@@ -442,12 +442,8 @@ def _do_override(overrides, json_data, masked_keys: list = None):
                 if key in json_data[existing_index]:
                     merged[key] = json_data[existing_index][key]
 
-            # Determine if the override svg is auto-generated (has canary)
-            override_svg = (
-                merged.get("svg", "")
-                or merged.get("meta", {}).get("svg", "")
-            )
-            auto_generated = 'data-tn-source="template"' in override_svg
+            # Determine if the override svg is auto-generated
+            auto_generated = merged.get("meta", {}).get("_tn_svg_auto", False)
 
             if svg_source == "mask" or (svg_source is None and auto_generated):
                 # Restore data-backed svg (handles both top-level and meta.svg)
