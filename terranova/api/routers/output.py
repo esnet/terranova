@@ -467,7 +467,12 @@ def _do_override(overrides, json_data, masked_keys: list = None):
                     template_str = DEFAULT_NODE_TEMPLATES["GEOGRAPHIC"]
                 try:
                     from jinja2 import Template as JinjaTemplate
-                    rendered = JinjaTemplate(template_str).render(**{**backed, **merged})
+                    # Build context matching _render_geographic: promote meta fields to top level
+                    node_ctx = {**backed}
+                    if "meta" in backed:
+                        node_ctx.update(backed["meta"])
+                    node_ctx["endpoint_name"] = node_ctx.get("endpoint_name") or backed.get("name", "")
+                    rendered = JinjaTemplate(template_str).render(**node_ctx)
                     if "meta" in merged:
                         merged["meta"] = {**merged["meta"], "svg": rendered, "_tn_svg_auto": True}
                     else:
