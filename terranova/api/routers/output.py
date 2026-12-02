@@ -423,8 +423,9 @@ def _do_override(overrides, json_data, masked_keys: list = None):
             OverrideType.override,
         ):
             logger.debug("Choosing to add because not found")
-            state = override.state
-            if masked_keys and state:
+            state = dict(override.state) if override.state else {}
+            state.pop("svg_source", None)
+            if masked_keys:
                 state = {k: v for k, v in state.items() if k not in masked_keys}
             json_data.append(state)
 
@@ -433,38 +434,46 @@ def _do_override(overrides, json_data, masked_keys: list = None):
             state = dict(override.state) if override.state else {}
             svg_source = state.pop("svg_source", None)
 
-            if masked_keys and state:
-                # Preserve masked keys from the data-backed value
-                for key in masked_keys:
-                    if key in json_data[existing_index]:
-                        state[key] = json_data[existing_index][key]
+            # Apply the full override (original behavior: complete replacement)
+            merged = dict(state)
 
-            override_svg = state.get("svg", "")
+            # Restore masked keys from data-backed value
+            for key in (masked_keys or []):
+                if key in json_data[existing_index]:
+                    merged[key] = json_data[existing_index][key]
+
+            # Determine if the override svg is auto-generated (has canary)
+            override_svg = (
+                merged.get("svg", "")
+                or merged.get("meta", {}).get("svg", "")
+            )
             auto_generated = 'data-tn-source="template"' in override_svg
 
             if svg_source == "mask" or (svg_source is None and auto_generated):
-                # SVG in override is auto-generated (canary present) or explicitly masked
-                # — always use the data-backed svg
-                if "svg" in json_data[existing_index]:
-                    state["svg"] = json_data[existing_index]["svg"]
+                # Restore data-backed svg (handles both top-level and meta.svg)
+                backed = json_data[existing_index]
+                if "meta" in backed and "svg" in backed["meta"]:
+                    if "meta" in merged:
+                        merged["meta"] = {**merged["meta"], "svg": backed["meta"]["svg"]}
+                elif "svg" in backed:
+                    merged["svg"] = backed["svg"]
             elif svg_source == "template":
-                # Re-render using the template recorded in the override
-                # (template key in state holds the template string captured at override time)
-                template_str = state.pop("template", None)
-                if template_str and "meta" in json_data[existing_index]:
+                template_str = merged.pop("template", None)
+                backed = json_data[existing_index]
+                if template_str:
                     try:
                         from jinja2 import Template as JinjaTemplate
-                        node = {**json_data[existing_index], **state}
-                        state["svg"] = JinjaTemplate(template_str).render(**node)
+                        rendered = JinjaTemplate(template_str).render(**{**backed, **merged})
+                        canary_rendered = f'<!-- data-tn-source="template" -->{rendered}'
+                        if "meta" in merged:
+                            merged["meta"] = {**merged["meta"], "svg": canary_rendered}
+                        else:
+                            merged["svg"] = canary_rendered
                     except Exception as e:
                         logger.warning("Failed to render override template: %s", e)
-                        if "svg" in json_data[existing_index]:
-                            state["svg"] = json_data[existing_index]["svg"]
-                elif "svg" in json_data[existing_index]:
-                    state["svg"] = json_data[existing_index]["svg"]
-            # svg_source == "svg": use state["svg"] as-is (already in state)
+            # svg_source == "svg": use merged svg as-is
 
-            json_data[existing_index] = {**json_data[existing_index], **state}
+            json_data[existing_index] = merged
 
         if existing_index is not None and override.operation == OverrideType.delete:
             logger.debug("Choosing to delete existing found")

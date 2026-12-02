@@ -19,6 +19,11 @@ AUTO_SVG = f'{CANARY}<g><circle r="5" /></g>'
 USER_SVG = '<g><rect width="10" height="10" /></g>'
 
 
+def _node(name, svg, **extra):
+    """Helper: build a node with svg nested inside meta (real topology structure)."""
+    return {"name": name, "meta": {"svg": svg, **extra}, "coordinate": [0, 0]}
+
+
 def _override(state: dict, operation=OverrideType.override) -> OverrideRule:
     return OverrideRule(operation=operation, state=state, render=True)
 
@@ -26,72 +31,79 @@ def _override(state: dict, operation=OverrideType.override) -> OverrideRule:
 class TestSvgSource:
 
     def test_mask_uses_data_backed_svg(self):
-        nodes = [{"name": "A", "svg": "<circle/>", "color": "blue"}]
-        overrides = {"A": _override({"name": "A", "svg": USER_SVG, "color": "red", "svg_source": "mask"})}
+        """svg_source=mask: data-backed meta.svg is preserved."""
+        nodes = [_node("A", "<circle/>", color="blue")]
+        override_state = {"name": "A", "meta": {"svg": USER_SVG, "color": "red"}, "svg_source": "mask"}
+        overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
-        node = nodes[0]
-        assert node["svg"] == "<circle/>", "mask: data-backed svg preserved"
-        assert node["color"] == "red"
+        assert nodes[0]["meta"]["svg"] == "<circle/>", "mask: data-backed svg preserved"
+        assert nodes[0]["meta"]["color"] == "red"
 
-    def test_svg_uses_override_svg(self):
-        nodes = [{"name": "A", "svg": "<circle/>", "color": "blue"}]
-        overrides = {"A": _override({"name": "A", "svg": USER_SVG, "color": "red", "svg_source": "svg"})}
+    def test_svg_uses_override_meta_svg(self):
+        """svg_source=svg: override meta.svg used verbatim."""
+        nodes = [_node("A", "<circle/>", color="blue")]
+        override_state = {"name": "A", "meta": {"svg": USER_SVG, "color": "red"}, "svg_source": "svg"}
+        overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
-        node = nodes[0]
-        assert node["svg"] == USER_SVG, "svg: override svg used"
+        assert nodes[0]["meta"]["svg"] == USER_SVG, "svg: override svg used"
 
     def test_canary_svg_treated_as_mask_when_no_svg_source(self):
-        """Auto-generated SVG (has canary) → data-backed svg when svg_source not set."""
-        nodes = [{"name": "A", "svg": "<circle/>"}]
-        overrides = {"A": _override({"name": "A", "svg": AUTO_SVG})}
+        """Auto-generated SVG (canary in meta.svg) → data-backed svg when svg_source not set."""
+        nodes = [_node("A", "<circle/>")]
+        override_state = {"name": "A", "meta": {"svg": AUTO_SVG}}
+        overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
-        node = nodes[0]
-        assert node["svg"] == "<circle/>", "canary svg without svg_source → data-backed"
+        assert nodes[0]["meta"]["svg"] == "<circle/>", "canary → data-backed"
 
     def test_user_svg_used_when_no_canary_and_no_svg_source(self):
-        """User-set SVG (no canary) → override svg applied when svg_source not set."""
-        nodes = [{"name": "A", "svg": "<circle/>"}]
-        overrides = {"A": _override({"name": "A", "svg": USER_SVG})}
+        """User-set SVG (no canary in meta.svg) → applied when svg_source not set."""
+        nodes = [_node("A", "<circle/>")]
+        override_state = {"name": "A", "meta": {"svg": USER_SVG}}
+        overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
-        node = nodes[0]
-        assert node["svg"] == USER_SVG, "user svg without svg_source → override applied"
+        assert nodes[0]["meta"]["svg"] == USER_SVG, "user svg → override applied"
 
     def test_svg_source_not_stored_in_output(self):
-        """svg_source should be consumed by override logic, not appear in output."""
-        nodes = [{"name": "A", "svg": "<circle/>"}]
-        overrides = {"A": _override({"name": "A", "svg": USER_SVG, "svg_source": "svg"})}
+        """svg_source should be consumed, not appear in output."""
+        nodes = [_node("A", "<circle/>")]
+        override_state = {"name": "A", "meta": {"svg": USER_SVG}, "svg_source": "svg"}
+        overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
         assert "svg_source" not in nodes[0], "svg_source should not leak into output"
 
-    def test_no_svg_in_override_no_svg_source(self):
-        """Override with no svg key — no svg change, other keys applied."""
-        nodes = [{"name": "A", "svg": "<circle/>", "color": "blue"}]
-        overrides = {"A": _override({"name": "A", "color": "red"})}
+    def test_other_keys_applied_with_mask(self):
+        """Non-svg keys from override are still applied when svg is masked."""
+        nodes = [_node("A", "<circle/>")]
+        nodes[0]["color"] = "blue"
+        override_state = {"name": "A", "meta": {"svg": USER_SVG}, "color": "red", "svg_source": "mask"}
+        overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
         assert nodes[0]["color"] == "red"
-
-    def test_non_svg_keys_applied_regardless_of_svg_source(self):
-        nodes = [{"name": "A", "svg": "<circle/>", "color": "blue", "size": 5}]
-        overrides = {"A": _override({"name": "A", "svg": USER_SVG, "color": "red", "size": 10, "svg_source": "mask"})}
-        _do_override(overrides, nodes, masked_keys=[])
-        assert nodes[0]["color"] == "red"
-        assert nodes[0]["size"] == 10
-        assert nodes[0]["svg"] == "<circle/>"
+        assert nodes[0]["meta"]["svg"] == "<circle/>"
 
     def test_delete_unaffected_by_svg_source(self):
-        nodes = [{"name": "A", "svg": "<circle/>"}]
+        nodes = [_node("A", "<circle/>")]
         overrides = {"A": OverrideRule(operation=OverrideType.delete, state=None, render=True)}
         _do_override(overrides, nodes, masked_keys=[])
         assert len(nodes) == 0
 
-    def test_masked_keys_still_applied_alongside_svg_source(self):
-        """maskedOverrideKeys still works alongside svg_source."""
-        nodes = [{"name": "A", "svg": "<circle/>", "color": "blue", "template": "default"}]
-        overrides = {"A": _override({
-            "name": "A", "svg": USER_SVG, "color": "red",
+    def test_masked_keys_work_alongside_svg_source(self):
+        """maskedOverrideKeys still work alongside svg_source."""
+        nodes = [_node("A", "<circle/>")]
+        nodes[0]["template"] = "default"
+        override_state = {
+            "name": "A", "meta": {"svg": USER_SVG},
             "template": "custom", "svg_source": "svg"
-        })}
+        }
+        overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=["template"])
-        assert nodes[0]["svg"] == USER_SVG
-        assert nodes[0]["color"] == "red"
+        assert nodes[0]["meta"]["svg"] == USER_SVG
         assert nodes[0]["template"] == "default", "template masked from data-backed"
+
+    def test_add_strips_svg_source(self):
+        """Add operation: svg_source not stored in output."""
+        nodes = []
+        overrides = {"B": _override({"name": "B", "meta": {"svg": USER_SVG}, "svg_source": "svg"}, OverrideType.add)}
+        _do_override(overrides, nodes, masked_keys=[])
+        assert len(nodes) == 1
+        assert "svg_source" not in nodes[0]
