@@ -1,16 +1,14 @@
 """
 Tests for svg_source-based override logic in _do_override.
 
-The key insight: when Terranova auto-generates SVG via a template, it marks
-it with <!-- data-tn-source="template" -->. When applying overrides:
-
-- If svg_source == "mask"  → always use data-backed svg
-- If svg_source == "svg"   → use override's svg verbatim (user-set)
-- If svg_source == "template" → re-render using template stored in override
-- If svg_source is None and override svg has canary → treat as "mask"
-- If svg_source is None and override svg has no canary → treat as "svg"
+- If svg_source == "mask"      → always use data-backed svg
+- If svg_source == "svg"       → use override's svg verbatim (user-set)
+- If svg_source == "template"  → re-render using template looked up by ID in override
+- If svg_source is None and _tn_svg_auto=True → treat as "mask"
+- If svg_source is None and no _tn_svg_auto   → treat as "svg"
 """
 import pytest
+from unittest.mock import patch
 from terranova.api.routers.output import _do_override
 from terranova.models import OverrideRule, OverrideType
 
@@ -100,6 +98,47 @@ class TestSvgSource:
         _do_override(overrides, nodes, masked_keys=["template"])
         assert nodes[0]["meta"]["svg"] == USER_SVG
         assert nodes[0]["template"] == "default", "template masked from data-backed"
+
+    def test_template_rerenders_with_looked_up_template(self):
+        """svg_source=template: re-renders using the template string from storage."""
+        TEMPLATE_STR = "<g><rect width='5' height='5'/><text>{{endpoint_name}}</text></g>"
+        node = _node("A", "<circle/>")
+        node["endpoint_name"] = "A"
+        nodes = [node]
+        override_state = {
+            "name": "A",
+            "meta": {"svg": "<circle/>", "_tn_svg_auto": True},
+            "endpoint_name": "A",
+            "template": "template-id-123",
+            "svg_source": "template",
+        }
+        overrides = {"A": _override(override_state)}
+
+        with patch("terranova.api.routers.output._get_template", return_value=TEMPLATE_STR):
+            _do_override(overrides, nodes, masked_keys=[])
+
+        assert "<rect" in nodes[0]["meta"]["svg"], "re-rendered svg should contain rect"
+        assert ">A<" in nodes[0]["meta"]["svg"], "endpoint_name should be rendered in text element"
+        assert "svg_source" not in nodes[0], "svg_source stripped from output"
+        assert "template" not in nodes[0], "template key stripped from output"
+        assert nodes[0]["meta"].get("_tn_svg_auto") is True, "re-rendered svg still marked auto"
+
+    def test_template_falls_back_to_geographic_when_no_stored_template(self):
+        """svg_source=template with no template key → falls back to GEOGRAPHIC default."""
+        node = _node("A", "<circle/>")
+        node["endpoint_name"] = "A"
+        nodes = [node]
+        override_state = {
+            "name": "A",
+            "meta": {"svg": "<circle/>"},
+            "endpoint_name": "A",
+            "svg_source": "template",
+            # no "template" key
+        }
+        overrides = {"A": _override(override_state)}
+        _do_override(overrides, nodes, masked_keys=[])
+        # Should produce some SVG (the GEOGRAPHIC default rect), not crash
+        assert nodes[0]["meta"]["svg"], "fallback should produce non-empty svg"
 
     def test_add_strips_svg_source(self):
         """Add operation: svg_source not stored in output."""
