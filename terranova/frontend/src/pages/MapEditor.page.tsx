@@ -141,9 +141,7 @@ export function MapEditorPageComponent() {
 
     const createNodeOverride = (eventInfo: { node: any; layer: number }) => {
         const templateId = _getTemplateIdForLayer(eventInfo.layer);
-        const state = templateId
-            ? { ...eventInfo.node, template: templateId }
-            : eventInfo.node;
+        const state = { ...eventInfo.node, svg_source: "mask", ...(templateId ? { template: templateId } : {}) };
         let editChainEntry = { operation: "add", state, render: true };
         let datasetId = selectedDatasets[eventInfo.layer];
         mapController.instance.overrides[datasetId]["nodes"][eventInfo.node.name] = editChainEntry;
@@ -153,7 +151,7 @@ export function MapEditorPageComponent() {
     const updateNodeOverride = (eventInfo: { node: any; layer: number }) => {
         const templateId = _getTemplateIdForLayer(eventInfo.layer);
         const datasetId = selectedDatasets[eventInfo.layer];
-        let state = templateId ? { ...eventInfo.node, template: templateId } : eventInfo.node;
+        let state = { ...eventInfo.node, svg_source: "mask", ...(templateId ? { template: templateId } : {}) };
         state = _preserveSvgSource(datasetId, eventInfo.node.name, state);
         let editChainEntry = { operation: "override", state, render: true };
         mapController.instance.overrides[datasetId]["nodes"][eventInfo.node.name] = editChainEntry;
