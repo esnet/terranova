@@ -100,7 +100,7 @@ export function MapOverride(props: any) {
                     <td colSpan={5}>
                         <div className="flex flex-row">
                             <div className="w-4/12 text-right pl-0 pr-2">
-                                <label className="pr-0">render from:</label>
+                                <label className="pr-0">render node appearance from:</label>
                             </div>
                             <div className="w-8/12">
                                 <select
