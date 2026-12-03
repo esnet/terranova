@@ -22,7 +22,9 @@ import {
     PktsInputText,
     PktsDivider,
     PktsButton,
+    PktsTooltip,
 } from "@esnet/packets-ui-react";
+import { CircleHelp } from "lucide-react";
 
 export function MapLayerOptionsPanel(props: any) {
     const { controller: mapController, instance: theMap } = useContext(
@@ -227,10 +229,13 @@ export function MapLayerOptionsPanel(props: any) {
                             })}
                         </PktsInputSelect>
                     </PktsInputRow>
-                    <PktsInputRow
-                        label="Dataset Version"
-                        tooltip='Using the "Dynamic" version will always keep your map up to date with the database, whereas "Static" versions represent a specific point in time. For some maps, stability is more important.'
-                    >
+                    <PktsInputRow label="">
+                        <div className="flex items-center gap-1">
+                            <label>Dataset Version</label>
+                            <PktsTooltip anchor={<CircleHelp size={14} className="cursor-pointer opacity-60" />}>
+                                Using the &ldquo;Dynamic&rdquo; version will always keep your map up to date with the database, whereas &ldquo;Static&rdquo; versions represent a specific point in time. For some maps, stability is more important.
+                            </PktsTooltip>
+                        </div>
                         <PktsInputSelect
                             name="version"
                             value={`${liveOrStatic}-${version}`}

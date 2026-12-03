@@ -9,6 +9,7 @@ interface AccordionProps {
     showEye?: boolean;
     defaultVisibility?: boolean;
     onVisibilityChange?: (visible: boolean) => void;
+    className?: string;
 }
 
 /**
@@ -22,6 +23,7 @@ export function Accordion({
     header,
     footer = true,
     children,
+    className = "",
 }: AccordionProps) {
     const [visible, setVisible] = useState(defaultVisibility ?? false);
     const toggleVisibility = () =>
@@ -37,7 +39,7 @@ export function Accordion({
     ) : undefined;
 
     return (
-        <PktsAccordion className="tn-accordion" header={header} footer={footer} actionButtons={eyeButton}>
+        <PktsAccordion className={`tn-accordion ${className}`.trim()} header={header} footer={footer} actionButtons={eyeButton}>
             {children}
         </PktsAccordion>
     );
