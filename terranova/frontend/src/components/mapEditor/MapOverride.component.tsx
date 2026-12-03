@@ -1,6 +1,7 @@
 import { OVERRIDE_TYPES, OVERRIDE_OPERATIONS } from "../../data/constants";
 import { FocusTextArea } from "./FocusTextArea.component";
-import { Eye, EyeOff, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Trash2, CircleHelp } from "lucide-react";
+import { PktsTooltip } from "@esnet/packets-ui-react";
 
 export function MapOverride(props: any) {
     return (
@@ -99,8 +100,20 @@ export function MapOverride(props: any) {
                 <tr key="override-${props.override.type}-${props.override.name}-svg-source">
                     <td colSpan={5}>
                         <div className="flex flex-row">
-                            <div className="w-4/12 text-right pl-0 pr-2">
+                            <div className="w-4/12 text-right pl-0 pr-2 flex items-center justify-end gap-1">
                                 <label className="pr-0">render node appearance from:</label>
+                                <PktsTooltip
+                                    anchor={<CircleHelp size={14} className="cursor-pointer opacity-60" />}
+                                >
+                                    Overrides record both a pre-rendered SVG and the template used at the time of override.
+                                    This selector controls how the node appearance is determined:
+                                    <br/><br/>
+                                    <strong>Layer Template</strong> — always re-render using the template currently selected for the layer. Ignores any SVG stored in the override.
+                                    <br/>
+                                    <strong>Node Template</strong> — re-render using the template that was active when this override was created.
+                                    <br/>
+                                    <strong>Node SVG</strong> — use the pre-rendered SVG code stored in the override verbatim.
+                                </PktsTooltip>
                             </div>
                             <div className="w-8/12">
                                 <select
