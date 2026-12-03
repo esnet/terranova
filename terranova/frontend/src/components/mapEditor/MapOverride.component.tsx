@@ -95,7 +95,7 @@ export function MapOverride(props: any) {
                     </td>
                 </tr>
             ) : null}
-            {props.override.operation != "delete" ? (
+            {props.override.operation != "delete" && props.override.type === "nodes" ? (
                 <tr key="override-${props.override.type}-${props.override.name}-svg-source">
                     <td colSpan={5}>
                         <div className="flex flex-row">
