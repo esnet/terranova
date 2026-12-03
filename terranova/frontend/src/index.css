@@ -690,6 +690,30 @@ div.sticky.z-601  { z-index:801 }
         margin-top: auto;
         padding: 0;
     }
+
+    .pkts-dropdown-content:has(.pkts-tooltip-popup) {
+        padding: 0;
+    }
+    .pkts-tooltip-popup  {
+        background-color: var(--pkts-color-core-black-100, #5e5e5e);
+        text-align: left;
+        z-index:10000;
+        max-width: 260px;
+        @apply text-sm;
+    }
+    .pkts-tooltip-text   { color: white; }
+
+    .pkts-accordion-content, .pkts-accordion {
+        overflow: visible;
+        font-size: ;
+    } 
+    .pkts-accordion-header {
+        border-radius: var(--esnet-size-radius-xxlarge) var(--esnet-size-radius-xxlarge) 0 0;
+    }
+    .pkts-accordion-footer {
+        border-radius: 0 0 var(--esnet-size-radius-xxlarge) var(--esnet-size-radius-xxlarge);
+    }
+
 }
 
 /* Reset Terranova styles that bleed into the networkmap editing interface */

@@ -127,24 +127,33 @@ export function MapEditorPageComponent() {
         });
     }, [selectedDatasets]);
 
+    const _getTemplateIdForLayer = (layerIdx: number): string | undefined => {
+        const mapjsonUrl = mapController.instance?.configuration?.layers?.[layerIdx]?.mapjsonUrl ?? "";
+        const match = mapjsonUrl.match(/[?&]template=([^&]+)/);
+        return match ? match[1] : undefined;
+    };
+
+    const _preserveSvgSource = (datasetId: string, nodeName: string, state: any): any => {
+        const existing = mapController.instance.overrides[datasetId]?.["nodes"]?.[nodeName];
+        const prevSvgSource = existing?.state?.svg_source;
+        return prevSvgSource ? { ...state, svg_source: prevSvgSource } : state;
+    };
+
     const createNodeOverride = (eventInfo: { node: any; layer: number }) => {
-        let editChainEntry = {
-            operation: "add",
-            state: eventInfo.node,
-            render: true,
-        };
+        const templateId = _getTemplateIdForLayer(eventInfo.layer);
+        const state = { ...eventInfo.node, svg_source: "mask", ...(templateId ? { template: templateId } : {}) };
+        let editChainEntry = { operation: "add", state, render: true };
         let datasetId = selectedDatasets[eventInfo.layer];
         mapController.instance.overrides[datasetId]["nodes"][eventInfo.node.name] = editChainEntry;
         setOverrides({ ...mapController.instance.overrides });
     };
 
     const updateNodeOverride = (eventInfo: { node: any; layer: number }) => {
-        let editChainEntry = {
-            operation: "override",
-            state: eventInfo.node,
-            render: true,
-        };
-        let datasetId = selectedDatasets[eventInfo.layer];
+        const templateId = _getTemplateIdForLayer(eventInfo.layer);
+        const datasetId = selectedDatasets[eventInfo.layer];
+        let state = { ...eventInfo.node, svg_source: "mask", ...(templateId ? { template: templateId } : {}) };
+        state = _preserveSvgSource(datasetId, eventInfo.node.name, state);
+        let editChainEntry = { operation: "override", state, render: true };
         mapController.instance.overrides[datasetId]["nodes"][eventInfo.node.name] = editChainEntry;
         setOverrides({ ...mapController.instance.overrides });
     };

@@ -1,6 +1,7 @@
 import { OVERRIDE_TYPES, OVERRIDE_OPERATIONS } from "../../data/constants";
 import { FocusTextArea } from "./FocusTextArea.component";
-import { Eye, EyeOff, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Trash2, CircleHelp } from "lucide-react";
+import { PktsTooltip } from "@esnet/packets-ui-react";
 
 export function MapOverride(props: any) {
     return (
@@ -16,9 +17,9 @@ export function MapOverride(props: any) {
                         <Trash2 onClick={props.delete} className="pkts-icon-button small-icon py-1 h-8" />
                     </div>
                 </td>
-                <td className="operation pl-0">
+                <td className="operation w-96 pl-0">
                     <select
-                        className="w-full min-w-16"
+                        className="w-full min-w-[7rem]"
                         defaultValue={props.override.operation}
                         onChange={(e) => {
                             props.setOperation(e.target.value);
@@ -33,7 +34,7 @@ export function MapOverride(props: any) {
                         })}
                     </select>
                 </td>
-                <td className="datatype pl-0">
+                <td className="datatype w-32 pl-0">
                     <select
                         className="w-full min-w-[5rem]"
                         defaultValue={props.override.type}
@@ -50,22 +51,12 @@ export function MapOverride(props: any) {
                         })}
                     </select>
                 </td>
-                <td className="where text-center w-12 px-0">
-                    <label className="pr-0">named</label>
+                <td className="where text-center min-w-[7rem] px-0">
+                    <label className="pr-0">named&nbsp;"{props.override.name}"</label>
                 </td>
-                <td className="value">
+                <td className="value min-w-[22rem]">
                     <div className="flex flex-row">
-                        <div className="w-6/12">
-                            <input
-                                type="text"
-                                className="mr-36"
-                                value={props.override.name}
-                                onChange={(e) => {
-                                    props.setName(e.target.value);
-                                }}
-                            />
-                        </div>
-                        <div className="w-6/12 text-right">
+                        <div className="text-right">
                             <label className="pr-0">
                                 For Dataset "
                                 {props.override.datasetName || props.override.datasetId}"
@@ -90,6 +81,42 @@ export function MapOverride(props: any) {
                                         props.setState(JSON.parse(event.target.value));
                                     }}
                                 />
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            ) : null}
+            {props.override.operation != "delete" && props.override.type === "nodes" ? (
+                <tr key="override-${props.override.type}-${props.override.name}-svg-source">
+                    <td colSpan={5}>
+                        <div className="flex flex-row">
+                            <div className="w-4/12 text-right pl-0 pr-2 flex items-center justify-end gap-1">
+                                <PktsTooltip
+                                    anchor={<CircleHelp size={14} className="cursor-pointer opacity-60 flex-shrink-0" />}
+                                >
+                                    Overrides record both a pre-rendered SVG and the template used at the time of override.
+                                    This selector controls how the node appearance is determined:
+                                    <br/><br/>
+                                    <strong>Layer Template</strong> — always re-render using the template currently selected for the layer. Ignores any SVG stored in the override.
+                                    <br/>
+                                    <strong>Node Template</strong> — re-render using the template that was active when this override was created.
+                                    <br/>
+                                    <strong>Node SVG</strong> — use the pre-rendered SVG code stored in the override verbatim.
+                                </PktsTooltip>
+                                <label className="pr-0">render node appearance from:</label>
+                            </div>
+                            <div className="w-8/12">
+                                <select
+                                    className="w-full"
+                                    value={props.override.state?.svg_source ?? "mask"}
+                                    onChange={(e) => {
+                                        props.setState({ ...(props.override.state || {}), svg_source: e.target.value });
+                                    }}
+                                >
+                                    <option value="mask">Layer Template</option>
+                                    <option value="svg">Node SVG</option>
+                                    <option value="template">Node Template</option>
+                                </select>
                             </div>
                         </div>
                     </td>

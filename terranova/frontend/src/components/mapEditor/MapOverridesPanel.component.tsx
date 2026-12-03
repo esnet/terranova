@@ -89,6 +89,7 @@ export function MapOverridesPanel(props: any) {
             header="Map Overrides"
             footer={`${overrideFormData.length} Overrides Applied`}
             showEye={false}
+            className="tn-has-tooltip"
         >
             {overrideFormData.length === 0 ? (
                 <span>Zero overrides found.</span>

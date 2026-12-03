@@ -558,6 +558,7 @@ export const MapEditorSidebar = (props: any) => {
                     );
                 })()}
             </details>
+
         </div>
     );
 };

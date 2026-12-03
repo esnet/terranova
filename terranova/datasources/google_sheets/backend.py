@@ -527,6 +527,8 @@ class GoogleSheetsBackend(SQLiteCacheDatasource):
             node["endpoint_name"] = node.get("meta").get("endpoint_name")
             try:
                 node["meta"]["svg"] = templ.render(**node)
+                # Mark auto-generated SVG so override logic can detect it
+                node["meta"]["_tn_svg_auto"] = True
             except Exception as e:
                 logger.error("received exception on render. Template was: %s" % node_template)
                 raise e

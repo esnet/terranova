@@ -357,7 +357,8 @@ def _normalize_map(map_object: Map | MapRevision, user: User = None) -> None:
 
             override = map_overrides.get(dataset_id)
             if override:
-                _apply_layer_overrides(layer, override)
+                masked = getattr(map_object.configuration, "maskedOverrideKeys", None) or []
+                _apply_layer_overrides(layer, override, masked)
 
             layer.mapjson = json.dumps(layer.mapjson)
         else:
@@ -378,18 +379,20 @@ def _get_template(template_id: str, geographic=True) -> str:
     return Template(**response[0]).template
 
 
-def _apply_layer_overrides(layer: LayerConfiguration, override: MapOverrides) -> None:
+def _apply_layer_overrides(layer: LayerConfiguration, override: MapOverrides, masked_keys: list = None) -> None:
     logger.debug("Evaluating overrides on layer %s" % layer.name)
 
     topology = layer.mapjson
+    masked_keys = masked_keys or []
 
-    _do_override(override.nodes, topology.get("nodes", []))
-    _do_override(override.edges, topology.get("edges", []))
+    _do_override(override.nodes, topology.get("nodes", []), masked_keys)
+    _do_override(override.edges, topology.get("edges", []), masked_keys)
 
     layer.mapjson = topology
 
 
-def _do_override(overrides, json_data):
+def _do_override(overrides, json_data, masked_keys: list = None):
+    masked_keys = masked_keys or []
     for identifier, override in overrides.items():
         if not override.render:
             continue
@@ -420,11 +423,63 @@ def _do_override(overrides, json_data):
             OverrideType.override,
         ):
             logger.debug("Choosing to add because not found")
-            json_data.append(override.state)
+            state = dict(override.state) if override.state else {}
+            state.pop("svg_source", None)
+            if masked_keys:
+                state = {k: v for k, v in state.items() if k not in masked_keys}
+            json_data.append(state)
 
         if existing_index is not None and override.operation == OverrideType.override:
             logger.debug("Choosing to override existing found")
-            json_data[existing_index] = override.state
+            state = dict(override.state) if override.state else {}
+            svg_source = state.pop("svg_source", None)
+
+            # Apply the full override (original behavior: complete replacement)
+            merged = dict(state)
+
+            # Restore masked keys from data-backed value
+            for key in (masked_keys or []):
+                if key in json_data[existing_index]:
+                    merged[key] = json_data[existing_index][key]
+
+            # Default: "mask" unless explicitly set to "svg" or "template"
+            if svg_source == "mask" or svg_source is None:
+                # Restore data-backed svg (handles both top-level and meta.svg)
+                backed = json_data[existing_index]
+                if "meta" in backed and "svg" in backed["meta"]:
+                    if "meta" in merged:
+                        merged["meta"] = {**merged["meta"], "svg": backed["meta"]["svg"]}
+                elif "svg" in backed:
+                    merged["svg"] = backed["svg"]
+            elif svg_source == "template":
+                template_id = merged.pop("template", None)
+                backed = json_data[existing_index]
+                # Look up actual template string by ID
+                template_str = None
+                if template_id:
+                    try:
+                        template_str = _get_template(template_id=template_id, geographic=True)
+                    except Exception:
+                        pass
+                if not template_str:
+                    template_str = DEFAULT_NODE_TEMPLATES["GEOGRAPHIC"]
+                try:
+                    from jinja2 import Template as JinjaTemplate
+                    # Build context matching _render_geographic: promote meta fields to top level
+                    node_ctx = {**backed}
+                    if "meta" in backed:
+                        node_ctx.update(backed["meta"])
+                    node_ctx["endpoint_name"] = node_ctx.get("endpoint_name") or backed.get("name", "")
+                    rendered = JinjaTemplate(template_str).render(**node_ctx)
+                    if "meta" in merged:
+                        merged["meta"] = {**merged["meta"], "svg": rendered, "_tn_svg_auto": True}
+                    else:
+                        merged["svg"] = rendered
+                except Exception as e:
+                    logger.warning("Failed to render override template: %s", e)
+            # svg_source == "svg": use merged svg as-is
+
+            json_data[existing_index] = merged
 
         if existing_index is not None and override.operation == OverrideType.delete:
             logger.debug("Choosing to delete existing found")
