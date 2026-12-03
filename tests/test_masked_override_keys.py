@@ -46,21 +46,13 @@ class TestSvgSource:
         _do_override(overrides, nodes, masked_keys=[])
         assert nodes[0]["meta"]["svg"] == USER_SVG, "svg: override svg used"
 
-    def test_auto_svg_treated_as_mask_when_no_svg_source(self):
-        """Auto-generated SVG (_tn_svg_auto=True) → data-backed svg when svg_source not set."""
-        nodes = [_node("A", "<circle/>")]
-        override_state = {"name": "A", "meta": {"svg": USER_SVG, "_tn_svg_auto": True}}
-        overrides = {"A": _override(override_state)}
-        _do_override(overrides, nodes, masked_keys=[])
-        assert nodes[0]["meta"]["svg"] == "<circle/>", "_tn_svg_auto → data-backed"
-
-    def test_user_svg_used_when_not_auto_and_no_svg_source(self):
-        """User-set SVG (no _tn_svg_auto) → applied when svg_source not set."""
+    def test_no_svg_source_defaults_to_mask(self):
+        """svg_source not set → always use data-backed svg (matches UI default of Layer Template)."""
         nodes = [_node("A", "<circle/>")]
         override_state = {"name": "A", "meta": {"svg": USER_SVG}}
         overrides = {"A": _override(override_state)}
         _do_override(overrides, nodes, masked_keys=[])
-        assert nodes[0]["meta"]["svg"] == USER_SVG, "user svg → override applied"
+        assert nodes[0]["meta"]["svg"] == "<circle/>", "no svg_source → data-backed (mask)"
 
     def test_svg_source_not_stored_in_output(self):
         """svg_source should be consumed, not appear in output."""
